@@ -1,0 +1,134 @@
+swagger: '2.0'
+info:
+  title: Snippets API
+  description: API для взаимодействия с AI и получения истории диалогов
+  termsOfService: https://www.google.com/policies/terms/
+  contact:
+    email: contact@snippets.local
+  license:
+    name: BSD License
+  version: v1
+
+host: 127.0.0.1:8000
+schemes:
+  - http
+
+basePath: /
+consumes:
+  - application/json
+produces:
+  - application/json
+
+securityDefinitions:
+  Basic:
+    type: basic
+
+security:
+  - Basic: []
+
+paths:
+  /chat/:
+    post:
+      tags:
+        - chat
+      operationId: chat_create
+      summary: Отправка запроса в AI
+      description: |
+        Метод передаёт запрос пользователя в AI для обработки.
+        В теле запроса необходимо указать идентификатор пользователя,
+        идентификатор доски, текст запроса и набор конфигураций.
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: '#/definitions/ChatRequest'
+      responses:
+        '201':
+          description: Ответ AI
+          schema:
+            $ref: '#/definitions/Message'
+
+  /history/:
+    get:
+      tags:
+        - history
+      operationId: history_list
+      summary: Получение истории диалога
+      description: |
+        Метод возвращает историю запросов и ответов AI
+        для конкретного пользователя и доски.
+      parameters:
+        - name: platform_id
+          in: query
+          required: true
+          type: string
+          description: Идентификатор пользователя
+        - name: dashboard_id
+          in: query
+          required: true
+          type: string
+          description: Идентификатор доски
+      responses:
+        '200':
+          description: Список сообщений
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/Message'
+
+definitions:
+  ChatRequest:
+    type: object
+    required:
+      - platform_id
+      - dashboardId
+      - text
+    properties:
+      platform_id:
+        type: string
+        description: Username пользователя, отправляющего запрос
+        example: Opich123
+      dashboardId:
+        type: string
+        description: Название доски работы
+        example: november_rep
+      text:
+        type: string
+        description: Текст запроса для обработки AI
+        example: Привет! Расскажи, на какие блоки я сейчас смотрю и что в них важного?
+      configs:
+        type: array
+        description: Данные документов (блоков), которые необходимо обработать
+        items:
+          type: string
+        example:
+          - "{\"id\": \"chart_01\", \"type\": \"square\", \"data\": {\"label\": \"Квадрат\"}}"
+          - "{\"id\": \"stat_05\", \"type\": \"circle\", \"data\": {\"label\": \"Круг\"}}"
+
+  Message:
+    type: object
+    required:
+      - text
+      - role
+    properties:
+      id:
+        type: integer
+        readOnly: true
+        example: 2
+      role:
+        type: string
+        enum:
+          - user
+          - assistant
+        example: assistant
+      text:
+        type: string
+        minLength: 1
+        example: >
+          Привет! Ты смотришь на два блока: [square] Квадрат и [circle] Круг.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+        example: 2025-12-26T10:07:56.413863Z
